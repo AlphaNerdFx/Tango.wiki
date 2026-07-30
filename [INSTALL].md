@@ -12,8 +12,8 @@
 Clone the repository and run the setup command.
 
 ```bash
-git clone https://github.com/youssefea/tango.git
-cd tango
+git clone https://github.com/AlphaNerdFx/Tango.git
+cd Tango
 make all
 ```
 
