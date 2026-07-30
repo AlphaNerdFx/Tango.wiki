@@ -17,7 +17,7 @@ cd Tango
 make all
 ```
 
-`make all` does three things: creates a virtual environment in `.venv/`, installs all Python dependencies, and downloads the spaCy English language model. This takes a few minutes on first run.
+`make all` does three things: creates a virtual environment in `.tangovenv/`, installs all Python dependencies, and downloads the spaCy English language model. This takes a few minutes on first run.
 
 Copy the environment file and fill in your API keys.
 
