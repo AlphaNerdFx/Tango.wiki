@@ -63,6 +63,17 @@ falling back to local argostranslate models. Your own local server goes here:
 
 `TANGO_DEBUG` — Set it to get a full traceback instead of a one-line message.
 
+`NO_COLOR` — Set it to anything, including empty, and output carries no ANSI
+colour. `FORCE_COLOR` set to a non-empty value turns colour on where it would
+otherwise be off, which is what CI usually wants. Neither is needed normally:
+colour follows whether the stream is a terminal, so redirecting to a file
+already produces a clean file. stdout and stderr are decided separately.
+
+## Exit codes
+
+`0` success, `1` a failure with a message, `2` a usage error, `3` a package
+was written but not one card got a definition. See the Troubleshooting page.
+
 ## Not settings
 
 These are flags, not environment variables:

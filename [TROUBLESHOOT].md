@@ -46,6 +46,23 @@ Webshare has built-in support and is worth a warning: its free tier was measured
 making extraction *worse*, with repeated 429s through it and success without it.
 Prefer the generic pair above unless you have a specific reason.
 
+## Every card says "No definition found", and the run exited 3
+
+Exit code 3 means a package was written but not one card got a definition.
+The run finished; it just did not do what you asked. It exits non-zero on
+purpose so `tango run ... && something-else` does not import a hollow deck.
+
+Almost always this is a definition source being unreachable, and the run says
+which one. The durable fix is the offline index, which cannot go down:
+
+```bash
+tango build-dictionary en
+```
+
+English is the case people are surprised by. Its definitions come from the
+web, so an outage leaves nothing, and until 9 September 2026 `tango doctor`
+did not even mention the English index.
+
 ## Every non-English card says "No definition found"
 
 You need the offline Wiktionary index for that language. No online source has
