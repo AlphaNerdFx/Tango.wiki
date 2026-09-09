@@ -74,6 +74,12 @@ already produces a clean file. stdout and stderr are decided separately.
 `0` success, `1` a failure with a message, `2` a usage error, `3` a package
 was written but not one card got a definition. See the Troubleshooting page.
 
+`tango doctor` exits `1` only when something is missing that stops a run,
+which in practice means no spaCy model at all. Absent optional indexes are
+reported and exit `0`, so `tango doctor && tango run ...` works on a normal
+machine. It exited non-zero for any absent optional index until 9 September
+2026, which made that pattern useless.
+
 ## Not settings
 
 These are flags, not environment variables:
