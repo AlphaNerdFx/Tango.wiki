@@ -1,35 +1,84 @@
 # Configuration
 
-All configuration is done through the `.env` file in the project root. Copy `.env.example` to `.env` and fill in the values you need.
+Every setting is optional. All of them have working defaults, and Tango runs with
+no `.env` file at all.
 
-## Required
+Settings go in a `.env` file in the project root. Copy the template and edit what
+you need:
 
-`MW_API_KEY` — Your Merriam-Webster Collegiate API key. Get one free at https://dictionaryapi.com/register/index.htm. The free tier allows 1000 requests per day. The SQLite cache means you rarely approach this limit in practice because words already fetched are never re-requested.
+```bash
+cp .env.example .env
+```
 
-## Proxy (optional)
+`.env.example` is the authority, not this page: it lists every setting the code
+reads, with the reasoning next to each one, and a test fails if a live setting is
+missing from it. This page is the short version.
 
-`WEBSHARE_USERNAME` and `WEBSHARE_PASSWORD` — Webshare proxy credentials. Only needed if YouTube blocks your IP address, which shows up as a 429 error or connection timeout during transcript extraction. Get a free account at https://webshare.io with 10 proxies and 1GB per month.
+## A blank value means "use the default"
 
-## Anki connection
+`KEY=` with nothing after it is read as unset. Leaving a key blank is safe and is
+how the template ships most of them.
 
-`ANKI_HOST` — The URL where AnkiConnect is listening. Default is `http://localhost:8765`. WSL users need to change this to their Windows host IP. See the WSL Setup page for details.
+A value that is set but is not a number does not silently disappear either: the
+default is used and `tango doctor` tells you which line to fix.
 
-`ANKI_TIMEOUT` — How many seconds to wait for AnkiConnect before giving up. Default is 5.
+## The ones worth knowing about
 
-## Language
+`MW_API_KEY` — Merriam-Webster key. **Optional.** It improves English definitions
+and examples. Without it dictionaryapi.dev is used automatically. Free key at
+https://dictionaryapi.com/register/index.htm.
 
-`SPACY_MODEL` — The spaCy model to use. Default is `en_core_web_sm`. Options are `en_core_web_sm` (fast), `en_core_web_md`, and `en_core_web_lg` (most accurate). After changing this, run `make spacy-model` to download the new model.
+`ANKI_HOST` — Where AnkiConnect is listening. Default `http://localhost:8765`,
+which is correct on macOS, native Linux, native Windows, and WSL2 with mirrored
+networking. **WSL users do not need to set this**: a refused connection is
+retried once against the Windows host automatically. Setting it is treated as a
+deliberate choice and is never second-guessed, so setting it turns that fallback
+off.
 
-`DEF_LANG` — The language for definitions. Leave blank to get definitions in the same language as the video. Set to `en` to get English definitions of non-English words.
+`ANKI_IMPORT_TIMEOUT` — Seconds to wait for Anki to finish an import. Default
+300, and generously so: Anki writes every note and rebuilds indexes before it
+answers, and how long that takes scales with your whole collection, not the
+package.
 
-## Translation
+`IMAGES_ENABLED` — Put a picture on cards for concrete nouns. Default off. Prefer
+`tango run <id> --images` for a single run; this sets the default for every run,
+and `--no-images` still overrides it. A picture roughly doubles the size of a
+deck that already carries audio.
 
-`LIBRETRANSLATE_URL` — URL of a local LibreTranslate server. Leave blank to use community mirrors automatically. Set to `http://localhost:5000` if you have run `make translate-setup`.
+`DICT_DIR`, `MEDIA_DIR`, `IMAGE_DIR`, `DB_PATH`, `OUTPUT_DIR`, `REVIEW_FILE` —
+Where things are kept. A relative path is resolved against the project root, not
+your working directory, so running from elsewhere does not silently create a
+second empty database.
 
-## Output
+`PROXY_HTTP_URL` and `PROXY_HTTPS_URL` — Your own proxy, only if YouTube starts
+rate-limiting you. Prefer these over the Webshare pair.
 
-`DB_PATH` — Path to the SQLite database. Default is `pipeline.db` in the project root. Change this to an absolute path to avoid creating multiple database files when running from different directories.
+`WEBSHARE_USERNAME` and `WEBSHARE_PASSWORD` — Webshare specifically. Listed
+second on purpose: the free tier was measured making extraction *worse*, with
+repeated 429s through it and success without it.
 
-`OUTPUT_DIR` — Directory for generated .apkg files. Default is `output/` in the project root.
+`LIBRETRANSLATE_MIRRORS` — Comma-separated LibreTranslate servers to try before
+falling back to local argostranslate models. Your own local server goes here:
+`LIBRETRANSLATE_MIRRORS=http://localhost:5000`.
 
-`API_DELAY` — Seconds to wait between live API calls. Default is 0.5. Increase if you hit rate limits on dictionaryapi.dev.
+`TANGO_DEBUG` — Set it to get a full traceback instead of a one-line message.
+
+## Not settings
+
+These are flags, not environment variables:
+
+- `--language` sets the transcript language. There is no `LANGUAGE=` setting.
+- `--def-lang` sets the definition language. There is no `DEF_LANG=` setting.
+- `--images` / `--no-images` for pictures on this run.
+- `--force` to reprocess a video already recorded as done.
+
+There is no `SPACY_MODEL` setting. Each language has its own model, chosen
+automatically. `SPACY_MODEL_SIZE_OVERRIDE` forces a size (`md`, `lg`) across all
+of them if you want the larger, more accurate pipelines.
+
+There is no `API_DELAY`. Definitions are fetched concurrently through a bounded
+thread pool with proper rate limiters. `DEFINITION_FETCH_WORKERS` sets how many
+run at once, default 5.
+
+`LIBRETRANSLATE_URL` was removed on 9 September 2026. It had never been read by
+anything. Use `LIBRETRANSLATE_MIRRORS`.

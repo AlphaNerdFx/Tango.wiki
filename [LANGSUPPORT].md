@@ -1,47 +1,77 @@
 # Language Support
 
-## How language is resolved
+## How the language is resolved
 
-Tango resolves the target language in this order:
-
-1. The `--language` flag (or `LANGUAGE=` in make commands) always wins if provided.
-2. If no flag is given, Tango reads the deck name. A deck called "French" or "Deutsch" or "Francais" is automatically recognised.
-3. If neither works, Tango raises an error and tells you exactly what to do.
-
-## Supported languages
-
-Run this command to see all 40 supported languages with their BCP-47 codes.
+1. `--language` wins if given.
+2. Otherwise the deck name is read. A deck called "French", "Deutsch" or
+   "Français" is recognised, and sub-deck notation works: `Language::French::B2`
+   resolves to French.
+3. If neither works, the run stops and tells you what to do.
 
 ```bash
-python -m pipeline --list-languages
+tango languages
 ```
 
-Supported languages include French, Spanish, German, Italian, Portuguese, Russian, Polish, Japanese, Chinese (Simplified and Traditional), Korean, Arabic, Hindi, Turkish, and more.
+That lists every code, and it is the authority rather than this page.
 
-## Language name variants
+## What "supported" means
 
-The deck name matcher recognises multiple names for each language. For French, any of these work: French, Français, Francais, Frances, Französisch, Espagnol (wait, that is French for Spanish — the point is it checks the language's name in multiple languages).
+**24 languages have a spaCy model and can produce cards**: Catalan, Chinese,
+Croatian, Danish, Dutch, English, Finnish, French, German, Greek, Italian,
+Japanese, Korean, Lithuanian, Macedonian, Norwegian, Polish, Portuguese,
+Romanian, Russian, Slovenian, Spanish, Swedish and Ukrainian.
 
-Names are case-insensitive. Sub-deck notation is handled: `Language::French::B2` extracts "French" correctly.
+Around 217 name variants are recognised in deck names, across many spellings and
+languages.
 
-## Definition language
+About 20 more languages are recognised by name but have no model, so naming one
+in a deck fails at run time with an explanation rather than silently producing
+nothing. `tango languages` lists those separately.
 
-By default, definitions come from the same language as the video. A French video gives French definitions.
-
-To get English definitions of French words, add `DEF_LANG=en` to your make command or `.env` file.
+## Install a model
 
 ```bash
-make run VIDEO_ID=xxx DECK="French" LANGUAGE=fr DEF_LANG=en
+tango install-model fr
 ```
 
-Example sentences, synonyms, and antonyms always come from the original language regardless of DEF_LANG.
+One per language you use. French resolves to the medium model deliberately.
 
-## Translation mode
+## Definitions in another language
 
-When DEF_LANG differs from LANGUAGE, Tango translates the word before fetching the English definition. Translation uses community LibreTranslate mirrors first, then a locally installed argostranslate model.
+```bash
+tango run <video-id> --deck "French" --language fr --def-lang en
+```
 
-Run `make translate-setup` to install the local model for your language pair. Models are about 150MB each and are downloaded once.
+`--def-lang` is a flag. There is no `DEF_LANG` setting, despite what this page
+used to say.
 
-## Coverage notes
+Examples, synonyms, antonyms, IPA and pronunciation stay in the transcript
+language regardless. Only the definition and its part-of-speech label change.
 
-dictionaryapi.dev coverage varies by language. English has the best coverage. French, Spanish, German, and Italian work reasonably well. Less common languages may return no results for many words, resulting in fallback cards with only the transcript example sentence.
+## Non-English definitions need the offline index
+
+No online source has usable non-English dictionary data. Without the index, every
+non-English card reads "No definition found".
+
+```bash
+tango build-dictionary fr
+```
+
+Large one-time download per language, then it works offline. `tango doctor` shows
+which languages you have built.
+
+## Coverage
+
+Measured over real decks: definitions and examples around 90% for French and
+German with the index built. English is the odd one out, because it is served by
+Merriam-Webster and dictionaryapi.dev rather than the index.
+
+Antonyms are the weakest field everywhere and have an optional offline source of
+their own:
+
+```bash
+tango build-antonyms
+```
+
+One file for all languages, 498 MB streamed and 4.3 MB stored. It took a real
+French deck from 19.7% to 34.8%.

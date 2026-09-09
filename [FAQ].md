@@ -1,33 +1,92 @@
 # FAQ
 
-## Why does Tango use Anki and not another flashcard app?
+## Why Anki?
 
-Anki's spaced repetition algorithm is the most studied and widely used in language learning. Its open .apkg format means cards are portable and not locked into a service. AnkiConnect provides a local API that makes automation possible without scraping or browser automation. The plan is to expand to other platforms after v1.0.0.
+Its spaced repetition algorithm is the most studied one in language learning, the
+`.apkg` format is open so your cards are portable, and AnkiConnect gives a local
+API so automation needs no scraping. Other platforms are out of scope for v1.0.0
+and are a separate project rather than a later version of this one.
 
-## Why does it take so long to process a video?
+## Do I need a Merriam-Webster API key?
 
-Each vocabulary word requires at least one API call to a definition source. These calls are made sequentially with a 0.5 second delay between them to avoid rate limits. A 100-word video with a cold cache takes 2-12 minutes. Words already in the SQLite cache are instant, so repeated runs on similar content are faster. Async API calls are planned for v1.0.0 which should reduce processing time by 80 percent.
+No. It improves English definitions and examples. Without it dictionaryapi.dev is
+used automatically. This wiki claimed it was required for a long time; it never
+was.
 
-## Why are antonyms often missing?
+## Why does it take so long?
 
-Free dictionary APIs rarely return antonyms. dictionaryapi.dev includes them occasionally. Merriam-Webster's free tier almost never does. Tango supplements antonyms from WordNet when the APIs return nothing, which improves coverage for English. For non-English languages, antonym coverage remains sparse.
+Mostly the definition phase, and mostly on a cold cache. Definitions are fetched
+concurrently through a bounded thread pool, not one at a time with a fixed delay,
+which is what this page used to describe. Everything fetched is cached in
+`pipeline.db` permanently, so a second run over similar content is much faster.
+
+A long run prints per-phase timing, so you can see where it actually went.
 
 ## Why is my deck not recognised by name?
 
-The deck name matcher checks each word in the deck name against a list of 40 languages in multiple languages. If your deck is named something that does not contain a recognisable language name, it will not be matched. Use the explicit `LANGUAGE=` flag instead, or rename your deck to include the language name. Run `python -m pipeline --list-languages` to see all recognised names.
+The matcher checks the deck name against about 217 name variants. If your deck
+name contains no recognisable language name, pass `--language fr` instead, or
+rename the deck.
 
-## Can I use Tango without an internet connection?
+```bash
+tango languages
+```
 
-Not fully. Transcript extraction requires YouTube to be reachable. Definition fetching requires the MW or dictionaryapi.dev APIs. Translation can work offline if a local argostranslate model is installed. The SQLite cache means repeat words do not need internet access.
+## Can I reprocess a video?
+
+Yes:
+
+```bash
+tango run <video-id> --deck "French" --force
+```
+
+Without it the run stops, because it records which videos are done so you do not
+get duplicate cards. This page used to say a `--force` flag was planned. It
+shipped.
+
+## Can I use it offline?
+
+Partly. Fetching the transcript needs YouTube. After that: definitions come from
+the offline index for non-English, cached definitions need nothing, and
+translation works offline with a local model. English definitions still need the
+network unless they are already cached.
 
 ## What happens to words with no definition?
 
-Tango creates a fallback card with just the word and the sentence from the video where it appeared. The Definition field shows "No definition found". These cards are tagged `no-definition` so you can filter or delete them in Anki if you prefer.
-
-## Can I reprocess a video I already ran?
-
-Not yet without manual intervention. The pipeline checks `pipeline.db` and warns you that the video was already processed, then exits without creating cards. Delete the video's entry from `processed_videos` in the SQLite database to allow reprocessing. A `--force` flag is planned for v1.0.0.
+You get a card anyway: the word, and the sentence from the video where it
+appeared. Tagged `no-definition` so you can filter them in Anki. They can carry a
+picture too, which is where one helps most.
 
 ## Why are proper nouns excluded?
 
-Names of people, places, and organisations rarely appear in dictionaries and almost never have antonyms or synonyms in the useful sense. Including them creates cards like "Paris: a city in France" which adds noise without helping you learn the language. spaCy's named entity recognition tags these automatically, so they are filtered before the deck check step.
+Names of people and places rarely appear in dictionaries and produce cards like
+"Paris: a city in France", which is noise rather than vocabulary. spaCy tags them
+and they are filtered out.
+
+## Why do some cards have no picture?
+
+Pictures are off unless you pass `--images`, and even then they go only on
+concrete nouns. A word is resolved to a Wikidata concept and refused if the
+concept is abstract, or if the available picture describes a different sense than
+the card's definition. Coverage is 45.9% of nouns.
+
+## Why are antonyms often thin?
+
+Free dictionary sources rarely carry them. There is an optional offline source
+that helps:
+
+```bash
+tango build-antonyms
+```
+
+498 MB streamed, 4.3 MB stored, one file for every language. It took a real
+French deck from 19.7% to 34.8%.
+
+## Something is behaving oddly
+
+```bash
+tango doctor
+```
+
+Nearly every problem investigated in this project has been setup rather than
+logic, and almost none of it was visible from the failure itself.
