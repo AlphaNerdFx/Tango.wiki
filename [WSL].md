@@ -62,6 +62,30 @@ On Windows 11 22H2 and later, adding `networkingMode=mirrored` to
 transparently between WSL and Windows. That is a clean fix if you want one, and
 Tango works either way.
 
+## Install on the Linux side, not the Windows drive
+
+If every command takes the better part of a minute, this is why, and it is
+not Tango.
+
+WSL reaches a Windows drive through a translation layer, and Python opens
+thousands of small files when it imports. Measured 10 September 2026 on the
+same machine with the same package: importing spaCy took **44 seconds** from
+a virtualenv under `/mnt/c` and **2.2 seconds** from one on the Linux
+filesystem. `tango --version` took 46 seconds.
+
+Nothing in the code can fix that. Install into your Linux home directory:
+
+```bash
+cd ~
+python3 -m venv .tango && ./.tango/bin/pip install tango-anki
+```
+
+`tango doctor` tells you if your install is on the slow side.
+
+You can still read the generated `.apkg` from Windows: WSL files are
+reachable at `\\wsl$\` in Explorer, and the auto-import prompt handles the
+path translation for you either way.
+
 ## Auto-import works
 
 This page used to say the auto-import prompt could not work under WSL, because it
